@@ -52,7 +52,7 @@ final class EventTapController {
         syncActivationPolicyWithSystem()
 
         if isRunning, eventTap != nil {
-            syncTapEnabledState(force: true)
+            syncTapEnabledState()
             return true
         }
 
@@ -96,7 +96,7 @@ final class EventTapController {
         self.eventTap = tap
         self.runLoopSource = source
         self.isRunning = true
-        syncTapEnabledState(force: true)
+        syncTapEnabledState()
         Self.logger.info("CGEventTap started (active: \(self.isTapEnabled, privacy: .public))")
         return true
     }
@@ -143,14 +143,16 @@ final class EventTapController {
         )
     }
 
-    private func syncTapEnabledState(force: Bool = false) {
+    private func syncTapEnabledState() {
         guard let tap = eventTap else {
             isTapEnabled = false
             return
         }
 
         let shouldEnable = activationPolicy.shouldEnableTap
-        guard force || shouldEnable != isTapEnabled else {
+        let currentlyEnabled = CGEvent.tapIsEnabled(tap: tap)
+
+        guard shouldEnable != isTapEnabled || shouldEnable != currentlyEnabled else {
             return
         }
 
@@ -159,7 +161,9 @@ final class EventTapController {
             modifiedPasteKeyCode = nil
         }
 
-        CGEvent.tapEnable(tap: tap, enable: shouldEnable)
+        if shouldEnable != currentlyEnabled {
+            CGEvent.tapEnable(tap: tap, enable: shouldEnable)
+        }
         isTapEnabled = shouldEnable
         Self.logger.debug("CGEventTap \(shouldEnable ? "enabled" : "suspended", privacy: .public)")
     }
@@ -173,7 +177,16 @@ final class EventTapController {
         event: CGEvent
     ) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            syncTapEnabledState(force: true)
+            // The tap is already disabled when this event fires. Never call
+            // CGEvent.tapEnable(tap:, enable: false) here, as doing so emits
+            // another .tapDisabledByUserInput event and creates an infinite loop.
+            isTapEnabled = false
+            if activationPolicy.shouldEnableTap {
+                syncTapEnabledState()
+            } else {
+                suppressedCutKeyCode = nil
+                modifiedPasteKeyCode = nil
+            }
             return false
         }
 

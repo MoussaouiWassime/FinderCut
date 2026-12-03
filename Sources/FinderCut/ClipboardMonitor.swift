@@ -80,6 +80,7 @@ final class CutCoordinator: ObservableObject {
                 self?.checkPasteboard()
             }
         }
+        timer.tolerance = interval >= 0.1 ? interval * 0.3 : 0.005
         RunLoop.main.add(timer, forMode: .common)
         pollTimer = timer
     }

@@ -207,6 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.checkAccessibilityAndStartTap(promptIfUntrusted: false)
             }
         }
+        timer.tolerance = 0.25
         RunLoop.main.add(timer, forMode: .common)
         permissionPollTimer = timer
     }

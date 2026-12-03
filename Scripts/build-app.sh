@@ -33,8 +33,14 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 
-echo "==> Generating AppIcon.icns..."
-swift "$ROOT_DIR/Scripts/generate-icon.swift" "$RESOURCES_DIR/AppIcon.icns"
+if [[ -f "$ROOT_DIR/Resources/Assets.car" && -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then
+    echo "==> Copying compiled themed AppIcon assets..."
+    cp "$ROOT_DIR/Resources/Assets.car" "$RESOURCES_DIR/Assets.car"
+    cp "$ROOT_DIR/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+else
+    echo "==> Generating AppIcon.icns..."
+    swift "$ROOT_DIR/Scripts/generate-icon.swift" "$RESOURCES_DIR/AppIcon.icns"
+fi
 
 cat > "$CONTENTS_DIR/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -46,6 +52,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
     <key>CFBundleExecutable</key>
     <string>$APP_NAME</string>
     <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>$BUNDLE_ID</string>
